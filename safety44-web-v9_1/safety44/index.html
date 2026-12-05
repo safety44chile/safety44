@@ -293,6 +293,11 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;padding-top:20p
   .datos div{grid-template-columns:1fr;gap:2px}
   .topbar .r{display:none}
 }
+.mail-menu{display:none;position:absolute;z-index:60;min-width:240px;background:#0E2A4D;border:1px solid #2E4C78;box-shadow:0 14px 34px rgba(0,0,0,.35);padding:6px}
+.mail-menu.open{display:block}
+.mail-menu p{margin:0;padding:8px 10px 6px;font-family:var(--mono);font-size:10.5px;color:#9AABC2;text-transform:uppercase;letter-spacing:.06em}
+.mail-menu a,.mail-menu button{display:block;width:100%;text-align:left;background:none;border:0;color:#E6ECF4;font:inherit;font-size:14.5px;padding:10px;text-decoration:none;cursor:pointer}
+.mail-menu a:hover,.mail-menu button:hover{background:#163A66;color:#8BCF5A}
 </style>
 </head>
 <body>
@@ -614,9 +619,56 @@ document.getElementById("orden").addEventListener("submit", function(e){
 });
 document.getElementById("porCorreo").addEventListener("click", function(){
   if (!valida()) return;
-  var h = "mailto:contactos@safety44.cl?subject=" + encodeURIComponent("Orden de diagnóstico " + folio + " · " + $("empresa")) + "&body=" + encodeURIComponent(texto());
-  listo(h, "su correo"); location.href = h;
+  var h = abrirCorreo("Orden de diagnóstico " + folio + " · " + $("empresa"), texto(), this);
+  listo(h, "su correo");
 });
+</script>
+<div class="mail-menu" id="mailMenu" role="menu" aria-label="Elegir cómo enviar el correo">
+  <p>Enviar correo con</p>
+  <a id="mmGmail" href="#" target="_blank" rel="noopener" role="menuitem">Gmail</a>
+  <a id="mmOutlook" href="#" target="_blank" rel="noopener" role="menuitem">Outlook</a>
+  <a id="mmApp" href="#" role="menuitem">Otra app de correo</a>
+  <button type="button" id="mmCopy" role="menuitem">Copiar dirección</button>
+</div>
+<script>
+(function(){
+  var DEST="contactos@safety44.cl", menu=document.getElementById("mailMenu");
+  var movil=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  function urls(su,bo){
+    var e=encodeURIComponent;
+    return {
+      app:"mailto:"+DEST+"?subject="+e(su)+"&body="+e(bo),
+      gmail:"https://mail.google.com/mail/?view=cm&fs=1&to="+DEST+"&su="+e(su)+"&body="+e(bo),
+      outlook:"https://outlook.office.com/mail/deeplink/compose?to="+DEST+"&subject="+e(su)+"&body="+e(bo)
+    };
+  }
+  function cerrar(){menu.classList.remove("open")}
+  window.abrirCorreo=function(su,bo,el){
+    var u=urls(su,bo);
+    if(movil){location.href=u.app;return u.app}
+    document.getElementById("mmGmail").href=u.gmail;
+    document.getElementById("mmOutlook").href=u.outlook;
+    document.getElementById("mmApp").href=u.app;
+    var r=el.getBoundingClientRect();
+    menu.style.left=Math.max(8,Math.min(r.left+window.scrollX,window.scrollX+document.documentElement.clientWidth-256))+"px";
+    menu.style.top=(r.bottom+window.scrollY+6)+"px";
+    menu.classList.add("open");
+    return u.app;
+  };
+  menu.addEventListener("click",function(e){var t=e.target.closest("a,button");if(t&&t.id!=="mmCopy")setTimeout(cerrar,50)});
+  document.getElementById("mmCopy").addEventListener("click",function(){
+    var b=this;var ok=function(){b.textContent="¡Copiado! "+DEST;setTimeout(function(){b.textContent="Copiar dirección";cerrar()},1400)};
+    if(navigator.clipboard){navigator.clipboard.writeText(DEST).then(ok,ok)}else{ok()}
+  });
+  document.addEventListener("click",function(e){if(!menu.contains(e.target)&&!e.target.closest("#mailBig,#porCorreo"))cerrar()});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")cerrar()});
+  window.addEventListener("resize",cerrar);
+  document.getElementById("mailBig").addEventListener("click",function(e){
+    if(movil)return;
+    e.preventDefault();
+    abrirCorreo("Consulta Safety44","Hola Safety44, quisiera conversar sobre prevención de riesgos para mi empresa.",this);
+  });
+})();
 </script>
 </body>
 </html>
